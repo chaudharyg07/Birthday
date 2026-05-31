@@ -60,7 +60,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Nunito',sans-serif
 
 .cake-label{font-family:'Pacifico',cursive;font-size:clamp(18px,4.5vw,30px);margin-bottom:16px;color:#fff}
 
-/* ── PANDA HOLDING CAKE ── */
+/* ── PANDA HOLDING CAKE (NEW ANIMATION) ── */
 .panda-cake-group {
   position:relative;
   animation:pFloat 2.5s ease-in-out infinite alternate;
@@ -332,7 +332,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Nunito',sans-serif
 </head>
 <body>
 
-<audio id="partyMusic" loop>
+<audio id="partyMusic" loop preload="auto">
   <source src="ptsong.mp3" type="audio/mpeg">
 </audio>
 
@@ -366,7 +366,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Nunito',sans-serif
 
 <section id="s3" class="screen">
   <div class="glass">
-    <div class="cake-label"></div>
+    <div class="cake-label">🎂 Cut the Cake!</div>
 
     <div class="panda-cake-group">
       <div class="panda-holder" id="pandaHolder">
@@ -520,6 +520,7 @@ const ctimer=setInterval(async()=>{
     startLoader();
   }
 },1000);
+
 /* ════ S2: LOADER ════ */
 async function startLoader(){
   const msgs=[
@@ -544,24 +545,6 @@ const bar=$('lbar'),msg=$('loadmsg'),pct=$('lbarpct');
   setupCake();
 }
 
-/* ════ AUDIO UNLOCKER FOR MOBILE ════ */
-// Mobile browsers won't allow audio unless the user taps somewhere first. 
-// This invisibly unlocks the audio on the first tap without playing the sound yet.
-function unlockAudio() {
-  const pMusic = document.getElementById("partyMusic");
-  const sMusic = document.getElementById("secretMusic");
-  
-  if (pMusic) {
-    pMusic.play().then(() => pMusic.pause()).catch(e => console.log("Audio unlock blocked:", e));
-  }
-  if (sMusic) {
-    sMusic.play().then(() => sMusic.pause()).catch(e => console.log("Audio unlock blocked:", e));
-  }
-}
-// Listen to the very first tap/click on the screen to unlock music
-document.addEventListener("click", unlockAudio, { once: true });
-document.addEventListener("touchstart", unlockAudio, { once: true });
-
 /* ════ S3: CAKE ════ */
 const cakeWrap=$('cakeWrap');
 const cakeFull=$('cakeFull');
@@ -585,13 +568,23 @@ layers.forEach(l=>{
 addSprinkles();
 
 let cakeCut=false;
+
+/* 🎵 YAHAN FIX KIYA GAYA HAI 🎵 */
 function setupCake(){
-  cakeWrap.addEventListener('click',doCut);
-  cakeWrap.addEventListener('touchstart',doCut,{passive:true});
-  let sx=0;
-  cakeWrap.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
-  cakeWrap.addEventListener('touchend',e=>{if(e.changedTouches[0].clientX-sx>25)doCut()},{passive:true});
+  // Mobile par sirf CLICK aur TOUCHEND allowed hai, TOUCHSTART se block ho raha tha
+  cakeWrap.addEventListener('click', doCut);
+  
+  let sx = 0;
+  cakeWrap.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
+  
+  cakeWrap.addEventListener('touchend', e => {
+    // Check if it's a tap or swipe
+    if (Math.abs(e.changedTouches[0].clientX - sx) < 15 || e.changedTouches[0].clientX - sx > 25) {
+      doCut();
+    }
+  });
 }
+
 async function doCut(){
   if(cakeCut)return;
   cakeCut=true;
@@ -600,7 +593,6 @@ async function doCut(){
   const music = $('partyMusic');
   if(music){
     music.volume = 0.6;
-    music.currentTime = 0; // Starts from the beginning
     music.play().catch(e=>console.log("Audio play prevented:", e));
   }
 
@@ -822,8 +814,8 @@ $('secretBtn').addEventListener('click', () => {
   
   // Lower the main party music and play the secret music
   const secMusic = $('secretMusic');
-  const partyMusic = $('partyMusic');
-  if (partyMusic) partyMusic.volume = 0.15; // Dim the party music
+  const pMusic = $('partyMusic'); // Fixed variable shadowing
+  if (pMusic) pMusic.volume = 0.15; // Dim the party music
   if (secMusic) {
     secMusic.volume = 0.8;
     secMusic.play().catch(e => console.log("Audio play prevented:", e));
@@ -835,12 +827,12 @@ function closeSecretMessage() {
   $('modal').classList.remove('open');
   
   const secMusic = $('secretMusic');
-  const partyMusic = $('partyMusic');
+  const pMusic = $('partyMusic');
   if (secMusic) {
     secMusic.pause();
     secMusic.currentTime = 0; // Rewind the secret track to the beginning
   }
-  if (partyMusic) partyMusic.volume = 0.6; // Restore the party music volume
+  if (pMusic) pMusic.volume = 0.6; // Restore the party music volume
 }
 
 $('closeModal').addEventListener('click', closeSecretMessage);
